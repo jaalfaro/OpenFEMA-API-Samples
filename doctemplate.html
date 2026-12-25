@@ -1,269 +1,412 @@
 ﻿<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OpenFEMA Dataset Documentation</title>
-    <script src="javascripts/jquery.min.js"></script>
-    <script src="javascripts/kendo.web.min.js"></script>
-    <link href="stylesheets/kendo.common.min.css" rel="stylesheet"/>
-    <link href="stylesheets/kendo.blueopal.min.css" rel="stylesheet"/>
     <style>
-        th {
+        :root {
+            --bg: #f6f8fa;
+            --surface: #ffffff;
+            --border: #d0d7de;
+            --text: #1f2328;
+            --muted: #57606a;
+            --accent: #005288;
+            --stripe: #f6f8fa;
+            --error-bg: #ffebe9;
+            --error-text: #cf222e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text);
+            background: var(--bg);
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 24px;
+        }
+        .selector-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        label { font-weight: 600; }
+        select {
+            font-size: 14px;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            min-width: 340px;
+            max-width: 100%;
+        }
+        #fullName {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 0 0 8px 0;
+        }
+        h2 {
+            font-size: 16px;
+            margin: 20px 0 6px 0;
+            color: var(--accent);
+            border-bottom: 1px solid #eaeef2;
+            padding-bottom: 4px;
+        }
+        p { margin: 6px 0; }
+        .status {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+        .status.error {
+            background: var(--error-bg);
+            color: var(--error-text);
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+        thead th {
+            background: var(--accent);
+            color: #ffffff;
+            text-align: left;
+            padding: 8px 10px;
             white-space: nowrap;
         }
-
-        #fullName {
-            font-size: x-large;
-            font-weight: bold;
+        tbody td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #eaeef2;
+            vertical-align: top;
         }
-
-        .heading {
-            font-size: large;
-            font-weight: bold;
-            padding-top: 10px;
-        }
-
-        .tableHeader {
-            background: #0000ff;
-            color: #ffffff;
-        }
-
-        .even {
-
-        }
-
-        .odd {
-            background: lightgray;
-        }
-
-        td {
-            padding-left: 5px;
-            padding-right: 5px;
-
-        }
-
-        .info {
-            padding-left: 10px;
-        }
+        tbody tr:nth-child(even) { background: var(--stripe); }
+        a { color: var(--accent); word-break: break-all; }
     </style>
 </head>
 <body>
+    <div class="container">
+        <div class="selector-bar">
+            <label for="dataset">Select the Data Set you would like to view documentation for:</label>
+            <select id="dataset" aria-label="Select Data Set"></select>
+        </div>
 
-<div style='padding-bottom: 10px;'>
-    Select the Data Set you would like to view documentation for:
-    <input id="dataset" style="width: 600px;"/>
-    <br/>
-    <br/>
+        <div id="status" class="status" role="status" aria-live="polite">Loading datasets...</div>
 
-    <div id="fullName"></div>
-    <br/><br/>
-    <p id="purpose"></p>
-    <h2>Entity Name</h2>
-    <p id="entityName"><strong></strong></p>
-    <h2>Description</h2>
-    <p id="description"></p>
-    <h2>Version: </h2>
-    <p id="version"></p>
-    <h2>Program URL</h2>
-    <p id="landingPage"></p>
-    <h2>Contact</h2>
-    <p id="contact"></p>
-    <h2>API Endpoint</h2>
-    <p id="webService"></p>
-    <h2>Full Data</h2>
-        <table class="datatable sortable" id="fullDataTable" summary="This table contains a list of links to full downloads of the dataset data in specified formats.  Each row lists the format and the download link.">
-        </table>
-    <h2>Keywords</h2>
-    <p id="keyword"></p>
-    <h2>Data Fields</h2>
-    <table class="datatable sortable" id="fieldsTable" summary="This table contains a list of dataset fields and metadata about the fields.  Each row lists the field Name, Title, Type and Description.">
-    </table>
-</div>
-<script>
-    var baseUrl = "http://www.fema.gov/api/open/v1/";
-    // var baseUrl = "/api/open/v1/";
-    baseUrl = "http://ec2-18-223-105-176.us-east-2.compute.amazonaws.com:8000/api/open/v1/";
-    // baseUrl = "http://localhost:8000/api/open/v1/"
-var dataType = "json";
-var fileType = $("#filetype").data("kendoDropDownList");
-$("#get").click(function () {
-    var url = baseUrl + $("#dataset").val() + '?$format=' + fileType.text().toLowerCase();
-    window.open(url, 'Download');
-});
+        <div id="docContent" hidden>
+            <h1 id="fullName"></h1>
+            <p id="purpose"></p>
 
-var dataSetDS = new kendo.data.DataSource({
-    type: "odata",
-    transport: {
-        read: {
-            url: baseUrl + 'DataSets',
-            dataType: dataType
-        }
-    },
-    sort: [{field: "name", dir: "asc"},
-        {field: "version", dir: "asc"}
-    ],
-    schema: {
-        model: {
-            id: "_id",
-            fields: {
-                _id: { type: "string" },
-                name: { type: "string" },
-                title: { type: "string" },
-                description: { type: "string" },
-                distribution: { type: "string" },
-                webService: { type: "string" },
-                dataDictionary: { type: "string" },
-                keyword: { type: "string" },
-                modified: { type: "date" },
-                publisher: { type: "string" },
-                mbox: { type: "string" },
-                accessLevel: { type: "string" },
-                landingPage: { type: "string" },
-                temporal: { type: "string" },
-                version: { type: "string"},
-                identifier: {type: "string"}
+            <h2>Entity Name</h2>
+            <p><strong id="entityName"></strong></p>
+
+            <h2>Description</h2>
+            <div id="description"></div>
+
+            <h2>Version</h2>
+            <p id="version"></p>
+
+            <h2>Program URL</h2>
+            <p id="landingPage"></p>
+
+            <h2>Contact</h2>
+            <p id="contact"></p>
+
+            <h2>API Endpoint</h2>
+            <p id="webService"></p>
+
+            <h2>Full Data</h2>
+            <table id="fullDataTable" aria-label="Full dataset download links"></table>
+
+            <h2>Keywords</h2>
+            <p id="keyword"></p>
+
+            <h2>Data Fields</h2>
+            <table id="fieldsTable" aria-label="Dataset fields metadata"></table>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const BASE_URL = "https://www.fema.gov/api/open/v1/";
+
+            const els = {
+                dataset: document.getElementById("dataset"),
+                status: document.getElementById("status"),
+                docContent: document.getElementById("docContent"),
+                fullName: document.getElementById("fullName"),
+                purpose: document.getElementById("purpose"),
+                entityName: document.getElementById("entityName"),
+                description: document.getElementById("description"),
+                version: document.getElementById("version"),
+                landingPage: document.getElementById("landingPage"),
+                contact: document.getElementById("contact"),
+                webService: document.getElementById("webService"),
+                fullDataTable: document.getElementById("fullDataTable"),
+                keyword: document.getElementById("keyword"),
+                fieldsTable: document.getElementById("fieldsTable")
+            };
+
+            let datasets = [];
+
+            function setStatus(message, isError) {
+                els.status.textContent = message;
+                els.status.className = isError ? "status error" : "status";
             }
-        },
-        data: "DataSets",
-        sort: { field: "name", dir: "asc" },
-        total: function (response) {
-            return response.metadata.count;
-        },
-        parse: function (response) {
-            if (response.DataSets) {
-                var dataSets = response.DataSets;
-                var length = dataSets.length;
-                for (var i = 0; i < length; i++) {
-                    dataSets[i].distribution = JSON.stringify(dataSets[i].distribution);
+
+            function sanitizeHttpUrl(rawUrl) {
+                if (!rawUrl || typeof rawUrl !== "string") return null;
+                try {
+                    const parsed = new URL(rawUrl.trim());
+                    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+                        return parsed.href;
+                    }
+                } catch (_) {
+                    return null;
+                }
+                return null;
+            }
+
+            function createSafeLink(url, label) {
+                const safeHref = sanitizeHttpUrl(url);
+                if (!safeHref) {
+                    return document.createTextNode(label || url || "Not provided");
+                }
+                const a = document.createElement("a");
+                a.href = safeHref;
+                a.textContent = label || safeHref;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                return a;
+            }
+
+            function renderMultilineText(container, text) {
+                container.replaceChildren();
+                const value = text ? String(text) : "No description provided.";
+                const lines = value.split(/\r?\n/);
+                lines.forEach(function (line, idx) {
+                    if (idx > 0) {
+                        container.appendChild(document.createElement("br"));
+                    }
+                    container.appendChild(document.createTextNode(line));
+                });
+            }
+
+            async function fetchJson(url) {
+                const res = await fetch(url, { headers: { Accept: "application/json" } });
+                if (!res.ok) {
+                    throw new Error("HTTP " + res.status + " " + res.statusText);
+                }
+                return res.json();
+            }
+
+            function renderDoc(item) {
+                document.title = item.title || "OpenFEMA Dataset Documentation";
+                els.fullName.textContent = item.title || item.name || "";
+                els.purpose.textContent =
+                    "This page documents the metadata for the " + (item.title || item.name) + " API data feed.";
+                els.entityName.textContent = item.name || "";
+                els.version.textContent = item.version !== undefined && item.version !== null ? String(item.version) : "";
+                renderMultilineText(els.description, item.description);
+
+                // Program URL
+                els.landingPage.replaceChildren(
+                    item.landingPage ? createSafeLink(item.landingPage) : document.createTextNode("Not provided")
+                );
+
+                // API Endpoint
+                els.webService.replaceChildren(
+                    item.webService ? createSafeLink(item.webService) : document.createTextNode("Not provided")
+                );
+
+                // Keywords
+                if (Array.isArray(item.keyword) && item.keyword.length > 0) {
+                    els.keyword.textContent = item.keyword.join(", ");
+                } else if (typeof item.keyword === "string" && item.keyword.trim()) {
+                    els.keyword.textContent = item.keyword;
+                } else {
+                    els.keyword.textContent = "None provided";
+                }
+
+                // Contact
+                els.contact.replaceChildren();
+                const contactLabel = item.contactPoint ? String(item.contactPoint) : "";
+                const email = typeof item.mbox === "string" ? item.mbox.trim() : "";
+                if (contactLabel) {
+                    els.contact.appendChild(document.createTextNode(contactLabel));
+                }
+                if (email) {
+                    if (contactLabel) {
+                        els.contact.appendChild(document.createTextNode(" - "));
+                    }
+                    const mailLink = document.createElement("a");
+                    mailLink.href = "mailto:" + encodeURIComponent(email);
+                    mailLink.textContent = email;
+                    els.contact.appendChild(mailLink);
+                }
+                if (!contactLabel && !email) {
+                    els.contact.textContent = "Not provided";
+                }
+
+                // Full Data distribution table
+                renderDistributionTable(Array.isArray(item.distribution) ? item.distribution : []);
+                els.docContent.hidden = false;
+            }
+
+            function renderDistributionTable(distribution) {
+                els.fullDataTable.replaceChildren();
+
+                const thead = document.createElement("thead");
+                const headRow = document.createElement("tr");
+                ["Format", "Address"].forEach(function (label) {
+                    const th = document.createElement("th");
+                    th.scope = "col";
+                    th.textContent = label;
+                    headRow.appendChild(th);
+                });
+                thead.appendChild(headRow);
+                els.fullDataTable.appendChild(thead);
+
+                const tbody = document.createElement("tbody");
+                if (distribution.length === 0) {
+                    const tr = document.createElement("tr");
+                    const tdFormat = document.createElement("td");
+                    tdFormat.textContent = "N/A";
+                    const tdAddr = document.createElement("td");
+                    tdAddr.textContent = "There are no full download links for this data set.";
+                    tr.appendChild(tdFormat);
+                    tr.appendChild(tdAddr);
+                    tbody.appendChild(tr);
+                } else {
+                    for (const dist of distribution) {
+                        const tr = document.createElement("tr");
+                        const tdFormat = document.createElement("td");
+                        tdFormat.textContent = dist.format || "";
+                        const tdAddr = document.createElement("td");
+                        tdAddr.appendChild(createSafeLink(dist.accessURL || dist.downloadURL));
+                        tr.appendChild(tdFormat);
+                        tr.appendChild(tdAddr);
+                        tbody.appendChild(tr);
+                    }
+                }
+                els.fullDataTable.appendChild(tbody);
+            }
+
+            function renderFieldsTable(fields) {
+                els.fieldsTable.replaceChildren();
+
+                const thead = document.createElement("thead");
+                const headRow = document.createElement("tr");
+                ["Name", "Title", "Type", "Description"].forEach(function (label) {
+                    const th = document.createElement("th");
+                    th.scope = "col";
+                    th.textContent = label;
+                    headRow.appendChild(th);
+                });
+                thead.appendChild(headRow);
+                els.fieldsTable.appendChild(thead);
+
+                const tbody = document.createElement("tbody");
+                if (fields.length === 0) {
+                    const tr = document.createElement("tr");
+                    const td = document.createElement("td");
+                    td.colSpan = 4;
+                    td.textContent = "No field metadata available for this dataset.";
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                } else {
+                    for (const f of fields) {
+                        const tr = document.createElement("tr");
+                        [f.name, f.title, f.type, f.description].forEach(function (val) {
+                            const td = document.createElement("td");
+                            td.textContent = val !== null && val !== undefined ? String(val) : "";
+                            tr.appendChild(td);
+                        });
+                        tbody.appendChild(tr);
+                    }
+                }
+                els.fieldsTable.appendChild(tbody);
+            }
+
+            async function loadFieldsForDataset(item) {
+                setStatus("Loading fields for " + item.name + "...", false);
+                try {
+                    const escapedId = String(item.identifier).replace(/'/g, "''");
+                    const url =
+                        BASE_URL +
+                        "DataSetFields?$filter=" +
+                        encodeURIComponent("datasetId eq '" + escapedId + "'") +
+                        "&$orderby=" +
+                        encodeURIComponent("sortOrder asc") +
+                        "&$top=1000";
+                    const data = await fetchJson(url);
+                    const fields = Array.isArray(data.DataSetFields) ? data.DataSetFields : [];
+                    renderFieldsTable(fields);
+                    setStatus(
+                        "Loaded documentation for " + item.name + " (v" + item.version + ") — " + fields.length + " fields.",
+                        false
+                    );
+                } catch (err) {
+                    renderFieldsTable([]);
+                    setStatus("Failed to load field metadata: " + err.message, true);
                 }
             }
-            return response;
-        }
-    },
-//    pageSize: 40,
-    serverPaging: false,
-    serverFiltering: true,
-    serverSorting: true
-});
 
-var dataSetFieldsDS = new kendo.data.DataSource({
-    type: "odata",
-    transport: {
-        read: {
-            url: baseUrl + 'DataSetFields',
-            dataType: dataType,
-            cache: true
-        }
-    },
-    sort: { field: "sortOrder", dir: "asc" },
-    change: function (e) {
-        // if (this.data().length > 0) {
-            buildFieldsTable($("#dataset").data("kendoDropDownList").dataItem());
-        // }
-    },
-    sort: { field: 'sortOrder', dir: 'asc'},
-    schema: {
-        model: {
-            id: "_id",
-            fields: {
-                _id: { type: "string" },
-                openFemaDataSet: { type: "string" },
-                name: { type: "string" },
-                title: { type: "string" },
-                description: { type: "string" },
-                type: { type: "string" },
-                sortOrder: { type: "number" },
-                datasetId: { type: "string" }
-            }
-        },
-        data: "DataSetFields",
-        total: function (response) {
-            return response.metadata.count;
-        }
-    },
-    //pageSize: 20,
-    serverPaging: false,
-    serverFiltering: true,
-    serverSorting: true
-});
+            async function loadDatasets() {
+                setStatus("Loading datasets...", false);
+                try {
+                    const url = BASE_URL + "DataSets?$orderby=name asc,version asc&$top=1000";
+                    const data = await fetchJson(url);
+                    datasets = Array.isArray(data.DataSets) ? data.DataSets : [];
 
-var dropDown, grid;
-$(document).ready(function () {
+                    els.dataset.replaceChildren();
+                    for (const ds of datasets) {
+                        const opt = document.createElement("option");
+                        opt.value = ds.identifier;
+                        opt.textContent = ds.name + " - v" + ds.version;
+                        els.dataset.appendChild(opt);
+                    }
 
-
-    //create DropDownList from input HTML element
-    dropDown = $("#dataset").kendoDropDownList({
-        dataTextField: "title",
-        dataValueField: "identifier",
-        dataSource: dataSetDS,
-        index: 0,
-        dataBound: onCascade,
-        template: '<span class=k-state-default>#: data.name# -V#: data.version #</span>',
-        valueTemplate: '<span class=k-state-default>#: data.name# -V#: data.version #</span>'
-    });
-
-    function onChange() {
-        dataSetFieldsDS.filter({ field: 'datasetId', operator: "eq", value: $("#dataset").val() });
-        buildDoc($("#dataset").data("kendoDropDownList").dataItem());
-    }
-
-    function onCascade() {
-        $("#fieldsTable").html("");
-        buildDoc($("#dataset").data("kendoDropDownList").dataItem());
-        dataSetFieldsDS.filter({ field: 'datasetId', operator: "eq", value: $("#dataset").val() });
-        dataSetFieldsDS.read();
-        dropDown.unbind("dataBound", onCascade);
-        dropDown.bind("change", onChange);
-    }
-});
-function buildFieldsTable(dataItem) {
-    $("#fieldsTable").html("");
-    $("#fieldsTable").append('<thead><tr><th scope="col">Name</th><th scope="col">Title</th><th scope="col">Type</th><th class="ui-table-deactivate" scope="col">Description</th></tr></thead>');
-    $("#fieldsTable").append('<tbody></tbody>');
-    var fieldsData = dataSetFieldsDS.data();
-    if (fieldsData.length > 0) {
-        for (var i = 0; i < fieldsData.length; i++) {
-            if (i % 2 !== 0) {
-                $("#fieldsTable > tbody").append('<tr class="odd"><td>' + fieldsData[i].name + '</td><td>' + fieldsData[i].title + '</td><td>' + fieldsData[i].type + '</td><td>' + fieldsData[i].description + '</td></tr>');
-            }
-            else {
-                $("#fieldsTable > tbody").append('<tr><td>' + fieldsData[i].name + '</td><td>' + fieldsData[i].title + '</td><td>' + fieldsData[i].type + '</td><td>' + fieldsData[i].description + '</td></tr>');
-            }
-        }
-    }
-}
-function buildDoc(dataItem) {
-    document.title = dataItem.title;
-    $("#fullName").text(dataItem.title);
-    $("#purpose").text("This page documents the metadata for the " + dataItem.title + " API data feed.");
-    $("#entityName").html("<strong>" + dataItem.name + "</strong>");
-    $("#version").text(dataItem.version);
-    $("#description").html(dataItem.description.replace(/     /g, '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;').replace(/\n/g, '<br />'));
-    $("#landingPage").html("<a href='" + dataItem.landingPage + "'>" + dataItem.landingPage + "</a>");
-    $("#webService").text(dataItem.webService);
-    $("#keyword").text(dataItem.keyword.length > 0 ? dataItem.keyword : "None provided");
-    $("#contact").html(dataItem.contactPoint + " - <a href='mailto:" + dataItem.mbox.trim() + "'>" + dataItem.mbox.trim() + "</a>");
-    $("#fullDataTable").html("");
-    if (dataItem.distribution) {
-        var distribution = JSON.parse(dataItem.distribution);
-        if (distribution.length > 0) {
-            $("#fullDataTable").append('<thead><tr><th scope="col">Format</th><th scope="col">Address</th></tr></thead>');
-            $("#fullDataTable").append('<tbody></tbody>');
-            for (var i = 0; i < distribution.length; i++) {
-                if (i % 2 !== 0) {
-                    $("#fullDataTable > tbody").append('<tr><td>' + distribution[i].format + '</td><td><a href="' + distribution[i].accessURL + '">' + distribution[i].accessURL + '</a></td></tr>');
-                }
-                else {
-                    $("#fullDataTable > tbody").append('<tr class="odd"><td>' + distribution[i].format + '</td><td><a href="' + distribution[i].accessURL + '">' + distribution[i].accessURL + '</a></td></tr>');
+                    if (datasets.length > 0) {
+                        renderDoc(datasets[0]);
+                        await loadFieldsForDataset(datasets[0]);
+                    } else {
+                        setStatus("No datasets found.", true);
+                    }
+                } catch (err) {
+                    setStatus("Failed to load datasets: " + err.message, true);
                 }
             }
-        } else {
-            $("#fullDataTable").append('<thead><tr><th scope="col">Format</th><th scope="col">Address</th></tr></thead>');
-            $("#fullDataTable").append('<tbody></tbody>');
-            $("#fullDataTable > tbody").append('<tr><td>N/A</td><td>There are no full download links for this data set.</td></tr>');
-        }
-    }
-}
 
-</script>
+            els.dataset.addEventListener("change", function () {
+                const selected = datasets.find(function (d) {
+                    return d.identifier === els.dataset.value;
+                });
+                if (selected) {
+                    renderDoc(selected);
+                    loadFieldsForDataset(selected);
+                }
+            });
+
+            loadDatasets();
+        })();
+    </script>
 </body>
 </html>
